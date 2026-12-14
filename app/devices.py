@@ -118,7 +118,7 @@ def to_tile(dev: dict) -> dict[str, Any]:
     kind = kind_of(dev)
     tile: dict[str, Any] = {
         "id": dev["id"], "name": dev["name"], "room": dev.get("room") or NO_ROOM,
-        "online": bool(dev.get("online", True)), "kind": kind, "category": dev.get("category"),
+        "online": dev.get("online") is not False, "kind": kind, "category": dev.get("category"),
     }
 
     if kind == "light":

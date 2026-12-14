@@ -131,12 +131,25 @@ class Controller:
 
     def command(self, device_id: str, action: str, value: Any):
         dev = self.raw(device_id)
-        if not dev.get("online", True):
-            raise RuntimeError("Пристрій не в мережі")
+        # The cloud's online flag can be stale, so send anyway: Tuya answers 2001 if it really is offline.
         cmds = dv.to_commands(dev, action, value)
         log.info("%s %s=%r -> %s", dev["name"], action, value, cmds)
         self.client.send(device_id, cmds)
         self._bump()
+
+    def diagnose(self) -> str:
+        """Saves what the account reports (no keys or tokens) and opens its folder."""
+        import os
+        from .tuya_client import data_dir
+        path = data_dir() / "diagnostics.json"
+        data = {"mode": self.mode(), "devices": []}
+        if self.client is not None:
+            for d in self.client.raw_devices():
+                data["devices"].append({**d, "tile": dv.to_tile(d)})
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=1), "utf-8")
+        if sys.platform == "win32":
+            os.startfile(str(path.parent))
+        return str(path)
 
     def run_scene(self, home_id: str, scene_id: str):
         self.client.run_scene(home_id, scene_id)
@@ -211,6 +224,8 @@ def make_handler(ctl: Controller, token: str):
                     ctl.start_demo()
                 elif path == "/api/logout":
                     ctl.sign_out()
+                elif path == "/api/diagnose":
+                    return self._json(200, {"path": ctl.diagnose()})
                 elif path == "/api/refresh":
                     ctl.refresh()
                 elif path == "/api/command":

@@ -142,7 +142,8 @@ class TuyaClient:
         out = []
         for d in list(self.manager.device_map.values()):
             out.append({
-                "id": d.id, "name": d.name, "category": d.category, "online": d.online,
+                "id": d.id, "name": d.name, "category": d.category, "online": getattr(d, "online", None),
+                "product": getattr(d, "product_name", None), "sub": getattr(d, "sub", None),
                 "room": self._rooms.get(d.id),
                 "status": dict(d.status),
                 "functions": {c: {"type": f.type, "values": f.values} for c, f in d.function.items()},
@@ -158,6 +159,7 @@ class TuyaClient:
         dev = self.manager.device_map.get(device_id)
         if dev is not None:
             dev.status.update(commands)
+            dev.online = True  # it just accepted a command
 
     def scenes(self) -> list[dict[str, Any]]:
         try:

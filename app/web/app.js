@@ -187,7 +187,7 @@ function renderSheet() {
   const body = $("#sheetBody");
   if (body.contains(document.activeElement) && document.activeElement.type === "range") return; // don't fight the slider
   let h = "";
-  if (!d.online) h += `<div class="banner">Пристрій не в мережі. Перевірте живлення і Wi-Fi у застосунку Smart Life.</div>`;
+  if (!d.online) h += `<div class="banner">Хмара Smart Life каже, що пристрій не в мережі. Команди все одно надсилаються: якщо він працює, статус оновиться.</div>`;
 
   if (d.kind === "light") {
     h += `<div class="row"><b>Живлення</b>${sw(d.on, 'data-power')}</div>`;
@@ -231,7 +231,7 @@ function closeSheet() { openId = null; $("#sheet").hidden = true; }
 // ---------------------------------------------------------------- actions
 function toggle(id) {
   const d = dev(id);
-  if (!d || !d.online) return d && toast("Пристрій не в мережі");
+  if (!d) return;
   if (d.kind === "cover" || d.kind === "sensor" || (!d.channels?.length && !["light", "climate"].includes(d.kind))) return openSheet(id);
   const on = !d.on;
   const patch = { on };
@@ -245,7 +245,7 @@ $("#grid").addEventListener("pointerdown", (e) => {
   const tile = e.target.closest(".tile");
   if (!tile || e.target.closest("[data-more]")) return;
   const d = dev(tile.dataset.id);
-  dragging = { tile, id: tile.dataset.id, x: e.clientX, moved: false, dimmable: d && d.kind === "light" && d.brightness != null && d.online };
+  dragging = { tile, id: tile.dataset.id, x: e.clientX, moved: false, dimmable: d && d.kind === "light" && d.brightness != null };
 });
 window.addEventListener("pointermove", (e) => {
   if (!dragging || !dragging.dimmable) return;
@@ -348,6 +348,9 @@ $("#refresh").onclick = async () => {
 };
 $("#menuBtn").onclick = (e) => { e.stopPropagation(); $("#menu").hidden = !$("#menu").hidden; };
 document.addEventListener("click", () => ($("#menu").hidden = true));
+document.querySelector('[data-act="diagnose"]').onclick = async () => {
+  try { const r = await api("diagnose", {}); toast(`Збережено: ${r.path}`, true); } catch (e) { toast(e.message); }
+};
 document.querySelector('[data-act="logout"]').onclick = async () => {
   if (state.mode === "live" && !confirm("Вийти з акаунта Smart Life на цьому комп'ютері?")) return;
   await api("logout", {}); closeSheet(); await load();
