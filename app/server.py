@@ -5,7 +5,6 @@ X-Token header, so other web pages open in a browser cannot drive the devices.
 """
 from __future__ import annotations
 
-import io
 import json
 import logging
 import mimetypes
@@ -86,9 +85,8 @@ class Controller:
             raise ValueError("Введіть User Code зі Smart Life")
         self.login = TuyaClient(on_change=self._bump)
         text = self.login.start_qr_login(user_code)
-        buf = io.BytesIO()
-        segno.make(text, error="m").save(buf, kind="svg", scale=6, border=2, dark="#111", light="#fff")
-        return {"qr_svg": buf.getvalue().decode()}
+        uri = segno.make(text, error="m").png_data_uri(scale=8, border=3, dark="#000", light="#fff")
+        return {"qr_png": uri}
 
     def poll_login(self) -> dict:
         if self.login is None:

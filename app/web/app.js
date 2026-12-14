@@ -360,8 +360,8 @@ $("#loginForm").addEventListener("submit", async (e) => {
   const msg = $("#loginMsg");
   msg.textContent = "Отримую QR-код…";
   try {
-    const { qr_svg } = await api("login/start", { user_code: $("#userCode").value });
-    $("#qr").innerHTML = qr_svg; $("#qr").hidden = false;
+    const { qr_png } = await api("login/start", { user_code: $("#userCode").value });
+    $("#qr").innerHTML = `<img src="${qr_png}" alt="QR-код для входу">`; $("#qr").hidden = false;
     msg.textContent = "Відскануйте код у Smart Life і підтвердьте вхід.";
     clearInterval(pollTimer);
     pollTimer = setInterval(async () => {
