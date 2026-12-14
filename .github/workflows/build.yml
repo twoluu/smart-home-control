@@ -2,7 +2,6 @@ name: Build Windows app
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -17,11 +16,26 @@ jobs:
       - run: pip install -r requirements.txt -r requirements-dev.txt
       - run: python -m pytest -q tests
       - run: pyinstaller --noconfirm SmartHome.spec
+      - name: Smoke test the packaged app
+        shell: pwsh
+        run: |
+          Start-Process -Wait dist\MijDim.exe -ArgumentList "--selftest","selftest.txt"
+          $r = Get-Content selftest.txt; Write-Host "selftest: $r"; if ($r -ne "ok") { exit 1 }
+          $p = Start-Process dist\MijDim.exe -ArgumentList "--no-open","--port","8765" -PassThru
+          Start-Sleep 8
+          $res = Invoke-WebRequest http://127.0.0.1:8765/ -UseBasicParsing
+          Stop-Process $p
+          if ($res.StatusCode -ne 200 -or $res.Content -notmatch "Мій дім") { exit 1 }
       - uses: actions/upload-artifact@v4
         with:
           name: MijDim
           path: dist/MijDim.exe
-      - if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish a release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: build-${{ github.run_number }}
+          name: Мій дім (збірка ${{ github.run_number }})
+          target_commitish: ${{ github.sha }}
+          make_latest: true
           files: dist/MijDim.exe

@@ -119,7 +119,17 @@ def main(argv=None):
     p.add_argument("--hidden", action="store_true", help="стартувати згорнутим у трей")
     p.add_argument("--port", type=int, default=0)
     p.add_argument("--no-open", action="store_true", help=argparse.SUPPRESS)
+    p.add_argument("--selftest", metavar="FILE", help=argparse.SUPPRESS)
     args = p.parse_args(argv)
+
+    if args.selftest:  # used by the build: checks that the packaged app has everything it needs
+        import pystray, webview, segno, tuya_sharing  # noqa: F401
+        from .server import web_dir
+        tray_image()
+        ok = (web_dir() / "index.html").is_file()
+        with open(args.selftest, "w", encoding="utf-8") as f:
+            f.write("ok" if ok else "web files missing")
+        return
 
     logging.basicConfig(filename=str(data_dir() / "events.log"), level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s", encoding="utf-8")
