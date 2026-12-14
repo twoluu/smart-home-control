@@ -128,18 +128,24 @@ def to_tile(dev: dict) -> dict[str, Any]:
         b = _first(("bright_value_v2", "bright_value"), f)
         t = _first(("temp_value_v2", "temp_value"), f)
         c = _first(("colour_data_v2", "colour_data"), f)
-        if b and b in st:
-            tile["brightness"] = max(1, IntRange(_spec(dev, b)).pct(st[b]))
-        elif b:
-            tile["brightness"] = 100
+        caps = []
+        if b:
+            caps.append("brightness")
+            if b in st:
+                tile["brightness"] = max(1, IntRange(_spec(dev, b)).pct(st[b]))
         if t:
-            tile["temp"] = IntRange(_spec(dev, t)).pct(st.get(t, 0))
+            caps.append("temp")
+            if t in st:
+                tile["temp"] = IntRange(_spec(dev, t)).pct(st[t])
         if c:
+            caps.append("color")
             col = _json_status(st.get(c))
             smax = 1000 if c.endswith("_v2") else 255
-            tile["color"] = {"h": int(col.get("h", 0)), "s": round(int(col.get("s", smax)) * 100 / smax)}
-            if tile["mode"] == "colour":
+            if col:
+                tile["color"] = {"h": int(col.get("h", 0)), "s": round(int(col.get("s", smax)) * 100 / smax)}
+            if tile["mode"] == "colour" and col:
                 tile["brightness"] = max(1, round(int(col.get("v", smax)) * 100 / smax))
+        tile["caps"] = caps
 
     elif kind == "climate":
         power = _first(("switch",), f)

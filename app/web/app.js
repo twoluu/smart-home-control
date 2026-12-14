@@ -191,15 +191,17 @@ function renderSheet() {
 
   if (d.kind === "light") {
     h += `<div class="row"><b>Живлення</b>${sw(d.on, 'data-power')}</div>`;
-    if (d.brightness != null) h += `<div class="label">Яскравість · ${d.brightness}%</div>
-      <input type="range" class="r-bright" min="1" max="100" value="${d.brightness}" data-range="brightness">`;
-    if (d.temp != null) h += `<div class="label">Відтінок білого</div>
-      <input type="range" class="r-temp" min="0" max="100" value="${d.temp}" data-range="temp">`;
-    if (d.color) {
+    const caps = d.caps || [];
+    if (caps.includes("brightness")) h += `<div class="label">Яскравість · ${d.brightness != null ? d.brightness + "%" : "невідомо"}</div>
+      <input type="range" class="r-bright" min="1" max="100" value="${d.brightness ?? 50}" data-range="brightness">`;
+    if (caps.includes("temp")) h += `<div class="label">Відтінок білого</div>
+      <input type="range" class="r-temp" min="0" max="100" value="${d.temp ?? 50}" data-range="temp">`;
+    if (caps.includes("color")) {
+      const col = d.color || { h: 30, s: 100 };
       h += `<div class="label">Колір</div><div class="swatches">${[[0, 100], [30, 100], [55, 100], [120, 90], [190, 100], [230, 100], [280, 90], [320, 80]]
         .map(([hh, ss]) => `<button style="background:hsl(${hh} ${ss}% 55%)" data-color="${hh},${ss}"></button>`).join("")}</div>
-        <div class="label">Тон</div><input type="range" class="r-hue" min="0" max="359" value="${d.color.h}" data-range="hue">
-        <div class="label">Насиченість</div><input type="range" class="r-sat" style="--hue-c:hsl(${d.color.h} 100% 50%)" min="0" max="100" value="${d.color.s}" data-range="sat">`;
+        <div class="label">Тон</div><input type="range" class="r-hue" min="0" max="359" value="${col.h}" data-range="hue">
+        <div class="label">Насиченість</div><input type="range" class="r-sat" style="--hue-c:hsl(${col.h} 100% 50%)" min="0" max="100" value="${col.s}" data-range="sat">`;
     }
   } else if (d.kind === "climate") {
     h += `<div class="row"><b>Живлення</b>${sw(d.on, 'data-power')}</div>`;
@@ -245,7 +247,7 @@ $("#grid").addEventListener("pointerdown", (e) => {
   const tile = e.target.closest(".tile");
   if (!tile || e.target.closest("[data-more]")) return;
   const d = dev(tile.dataset.id);
-  dragging = { tile, id: tile.dataset.id, x: e.clientX, moved: false, dimmable: d && d.kind === "light" && d.brightness != null };
+  dragging = { tile, id: tile.dataset.id, x: e.clientX, moved: false, dimmable: d && d.kind === "light" && (d.caps || []).includes("brightness") };
 });
 window.addEventListener("pointermove", (e) => {
   if (!dragging || !dragging.dimmable) return;
@@ -332,7 +334,7 @@ $("#sheetBody").addEventListener("change", (e) => {
   else if (r === "temp") command(d.id, "temp", v, { on: true, temp: v, mode: "white" });
   else if (r === "position") command(d.id, "position", v, { position: v });
   else if (r === "hue" || r === "sat") {
-    const h = +($('[data-range="hue"]')?.value ?? d.color.h), s = +($('[data-range="sat"]')?.value ?? d.color.s);
+    const h = +$('[data-range="hue"]').value, s = +$('[data-range="sat"]').value;
     command(d.id, "color", { h, s }, { on: true, mode: "colour", color: { h, s } });
   }
 });

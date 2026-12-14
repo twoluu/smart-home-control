@@ -54,3 +54,15 @@ def test_switches():
     assert dv.to_commands(by_id("demo-8"), "channel", {"code": "switch_2", "on": True}) == {"switch_2": True}
     p = dict(by_id("demo-7")); p["status"] = {"switch_1": True, "cur_power": 15230}
     assert dv.to_tile(p)["power_w"] == 1523.0
+
+
+def test_light_with_partial_status():
+    # A real bulb that reported only its switch: no made-up values, but its controls stay available.
+    d = {"id": "b", "name": "b", "category": "dj", "online": True, "status": {"switch_led": True},
+         "functions": {"switch_led": {"type": "Boolean", "values": "{}"},
+                       "bright_value_v2": {"type": "Integer", "values": json.dumps({"min": 10, "max": 1000, "scale": 0, "step": 1})},
+                       "temp_value_v2": {"type": "Integer", "values": json.dumps({"min": 0, "max": 1000, "scale": 0, "step": 1})}},
+         "status_range": {}}
+    t = dv.to_tile(d)
+    assert "brightness" not in t and "temp" not in t and t["caps"] == ["brightness", "temp"]
+    assert dv.to_commands(d, "brightness", 50) == {"switch_led": True, "bright_value_v2": 505}
