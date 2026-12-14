@@ -123,12 +123,16 @@ def main(argv=None):
     args = p.parse_args(argv)
 
     if args.selftest:  # used by the build: checks that the packaged app has everything it needs
-        import pystray, webview, segno, tuya_sharing  # noqa: F401
-        from .server import web_dir
-        tray_image()
-        ok = (web_dir() / "index.html").is_file()
+        import traceback
+        try:
+            import pystray, webview, segno, tuya_sharing  # noqa: F401
+            from .server import web_dir
+            tray_image()
+            result = "ok" if (web_dir() / "index.html").is_file() else "web files missing"
+        except BaseException:
+            result = traceback.format_exc()
         with open(args.selftest, "w", encoding="utf-8") as f:
-            f.write("ok" if ok else "web files missing")
+            f.write(result)
         return
 
     logging.basicConfig(filename=str(data_dir() / "events.log"), level=logging.INFO,

@@ -1,4 +1,7 @@
 tuya-device-sharing-sdk==0.2.15
+cryptography>=42
+paho-mqtt>=2.1
+requests>=2.31
 segno>=1.6
 pywebview>=5.3
 pystray>=0.19

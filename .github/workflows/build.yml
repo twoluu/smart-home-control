@@ -18,9 +18,11 @@ jobs:
       - run: pyinstaller --noconfirm SmartHome.spec
       - name: Smoke test the packaged app
         shell: pwsh
+        timeout-minutes: 3
         run: |
-          Start-Process -Wait dist\MijDim.exe -ArgumentList "--selftest","selftest.txt"
-          $r = Get-Content selftest.txt; Write-Host "selftest: $r"; if ($r -ne "ok") { exit 1 }
+          $p = Start-Process dist\MijDim.exe -ArgumentList "--selftest","$PWD\selftest.txt" -PassThru
+          if (-not $p.WaitForExit(60000)) { Stop-Process $p; Write-Host "selftest hung"; exit 1 }
+          $r = Get-Content -Raw selftest.txt; Write-Host "selftest: $r"; if ($r.Trim() -ne "ok") { exit 1 }
           $p = Start-Process dist\MijDim.exe -ArgumentList "--no-open","--port","8765" -PassThru
           Start-Sleep 8
           $res = Invoke-WebRequest http://127.0.0.1:8765/ -UseBasicParsing
